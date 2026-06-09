@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Van Gogh Gallery — Where Art Breathes Beyond the Canvas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── CSS VARIABLES ─────────────────────────────────────────── */
+:root {
+  --midnight: #0d1b3e;
+  --deep-navy: #0a1628;
+  --night-sky: #1a2d5a;
+  --gold: #f0c040;
+  --golden: #e8a820;
+  --amber: #d4820a;
+  --cream: #f5ead0;
+  --warm-white: #fdf6e3;
+  --orange: #e07030;
+  --teal: #2a7a8a;
+  --teal-light: #3d9aaa;
+  --wheat: #c8a84b;
+  --sunflower: #f5c518;
+  --brushstroke: rgba(240,192,64,0.15);
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Cormorant Garamond', 'Georgia', serif;
+  --font-ui: 'DM Sans', sans-serif;
+}
+
+/* ─── RESET & BASE ──────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--deep-navy);
+  color: var(--cream);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.7;
+  overflow-x: hidden;
+  cursor: none;
+}
+::selection { background: var(--gold); color: var(--midnight); }
+
+/* ─── CUSTOM CURSOR ─────────────────────────────────────────── */
+#cursor {
+  position: fixed;
+  width: 32px; height: 32px;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.1s ease;
+}
+#cursor-brush {
+  width: 100%; height: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='8' rx='5' ry='7' fill='%23f0c040' opacity='0.9'/%3E%3Crect x='14' y='14' width='4' height='14' rx='2' fill='%23c8a84b'/%3E%3Cellipse cx='16' cy='27' rx='3' ry='2' fill='%23e8a820'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(240,192,64,0.7));
+}
+#cursor-dot {
+  position: fixed; width: 8px; height: 8px;
+  background: var(--gold);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10000;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px var(--gold);
+  transition: transform 0.05s ease;
+}
+
+/* ─── LOADING SCREEN ────────────────────────────────────────── */
+#loader {
+  position: fixed; inset: 0;
+  background: var(--deep-navy);
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+#loader.hidden { opacity: 0; visibility: hidden; }
+.loader-canvas {
+  width: 300px; height: 220px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 60px rgba(240,192,64,0.2);
+}
+.loader-canvas svg { width: 100%; height: 100%; }
+.loader-reveal {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: var(--deep-navy);
+  transform-origin: left;
+  animation: revealPaint 3s cubic-bezier(0.77,0,0.18,1) 0.5s forwards;
+}
+@keyframes revealPaint {
+  0% { transform: scaleX(1); }
+  100% { transform: scaleX(0); }
+}
+.loader-text {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--gold);
+  margin-top: 24px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: fadeUp 0.6s ease 1s forwards;
+}
+.loader-progress {
+  width: 300px; height: 2px;
+  background: rgba(240,192,64,0.2);
+  margin-top: 12px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.loader-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--amber));
+  animation: loadBar 3s ease 0.5s forwards;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+@keyframes loadBar { to { transform: scaleX(1); } }
+
+/* ─── NAVBAR ─────────────────────────────────────────────────── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 20px 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.4s ease;
+}
+nav.solid {
+  background: rgba(10,22,40,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(240,192,64,0.15);
+  padding: 14px 60px;
+}
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-mark {
+  width: 36px; height: 36px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.nav-links {
+  display: flex;
+  list-style: none;
+  gap: 40px;
+  align-items: center;
+}
+.nav-links a {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: rgba(245,234,208,0.7);
+  text-decoration: none;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute; bottom: -4px; left: 0; right: 0;
+  height: 1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transition: transform 0.3s ease;
+}
+.nav-links a:hover { color: var(--gold); }
+.nav-links a:hover::after { transform: scaleX(1); }
+.nav-cta {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--midnight) !important;
+  background: var(--gold);
+  padding: 8px 22px;
+  border-radius: 2px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background 0.3s ease, box-shadow 0.3s ease !important;
+}
+.nav-cta:hover { background: var(--sunflower) !important; box-shadow: 0 0 20px rgba(240,192,64,0.5) !important; }
+.nav-cta::after { display: none !important; }
+
+/* ─── HERO ───────────────────────────────────────────────────── */
+#hero {
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-canvas {
+  position: absolute; inset: 0;
+  z-index: 0;
+}
+.hero-canvas canvas { width: 100% !important; height: 100% !important; }
+.hero-grain {
+  position: absolute; inset: 0;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  opacity: 0.4;
+  pointer-events: none;
+}
+.hero-vignette {
+  position: absolute; inset: 0; z-index: 2;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(10,22,40,0.7) 100%);
+  pointer-events: none;
+}
+.hero-content {
+  position: relative; z-index: 3;
+  text-align: center;
+  max-width: 900px;
+  padding: 0 40px;
+  animation: heroReveal 1.4s cubic-bezier(0.22,1,0.36,1) 3.5s both;
+}
+@keyframes heroReveal {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-label {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.hero-label::before, .hero-label::after {
+  content: '';
+  width: 60px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.hero-label::after { background: linear-gradient(90deg, var(--gold), transparent); }
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6vw, 5.5rem);
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--warm-white);
+  margin-bottom: 28px;
+  text-shadow: 0 4px 40px rgba(240,192,64,0.2);
+}
+.hero-title em {
+  font-style: italic;
+  color: var(--gold);
+  position: relative;
+}
+.hero-sub {
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 300;
+  color: rgba(245,234,208,0.75);
+  max-width: 560px;
+  margin: 0 auto 48px;
+  font-style: italic;
+  line-height: 1.8;
+}
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--midnight);
+  background: var(--gold);
+  padding: 16px 44px;
+  border-radius: 2px;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.4s ease;
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(240,192,64,0.4); }
+  50% { box-shadow: 0 0 50px rgba(240,192,64,0.7), 0 0 80px rgba(240,192,64,0.3); }
+}
+.hero-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%);
+  transform: translateX(-100%);
+  transition: transform 0.5s ease;
+}
+.hero-btn:hover::before { transform: translateX(100%); }
+.hero-btn svg { width: 18px; height: 18px; }
+.hero-scroll {
+  position: absolute;
+  bottom: 40px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: heroReveal 1s ease 4.2s both;
+}
+.hero-scroll span {
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(240,192,64,0.6);
+}
+.scroll-line {
+  width: 1px; height: 60px;
+  background: linear-gradient(180deg, rgba(240,192,64,0.6), transparent);
+  animation: scrollDrop 2s ease-in-out infinite;
+}
+@keyframes scrollDrop {
+  0% { transform: scaleY(0); transform-origin: top; }
+  50% { transform: scaleY(1); transform-origin: top; }
+  51% { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+/* ─── SECTION COMMON ─────────────────────────────────────────── */
+section { padding: 120px 60px; position: relative; }
+.section-label {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.section-label::before {
+  content: '';
+  width: 40px; height: 1px;
+  background: var(--gold);
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--warm-white);
+  margin-bottom: 20px;
+}
+.section-title em { font-style: italic; color: var(--gold); }
+.section-sub {
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  color: rgba(245,234,208,0.65);
+  max-width: 560px;
+  font-style: italic;
+  line-height: 1.8;
+}
+
+/* ─── FADE IN ────────────────────────────────────────────────── */
+.fade-in {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.fade-in.visible { opacity: 1; transform: translateY(0); }
+.fade-in-delay-1 { transition-delay: 0.1s; }
+.fade-in-delay-2 { transition-delay: 0.2s; }
+.fade-in-delay-3 { transition-delay: 0.3s; }
+.fade-in-delay-4 { transition-delay: 0.4s; }
+.fade-in-delay-5 { transition-delay: 0.5s; }
+.fade-in-delay-6 { transition-delay: 0.6s; }
+
+/* ─── GALLERY ────────────────────────────────────────────────── */
+#gallery {
+  background: linear-gradient(180deg, var(--deep-navy) 0%, #0f2040 50%, var(--deep-navy) 100%);
+}
+.gallery-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 60px;
+  flex-wrap: wrap;
+  gap: 30px;
+}
+.gallery-filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.filter-btn {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(245,234,208,0.6);
+  background: transparent;
+  border: 1px solid rgba(245,234,208,0.2);
+  padding: 8px 20px;
+  border-radius: 2px;
+  cursor: none;
+  transition: all 0.3s ease;
+}
+.filter-btn.active, .filter-btn:hover {
+  color: var(--midnight);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.masonry {
+  columns: 3;
+  column-gap: 24px;
+}
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  cursor: none;
+}
+.masonry-item img {
+  width: 100%;
+  display: block;
+  transition: transform 0.7s cubic-bezier(0.25,0.46,0.45,0.94);
+  filter: brightness(0.85) saturate(1.1);
+}
+.masonry-item:hover img { transform: scale(1.06); filter: brightness(1) saturate(1.3); }
+.masonry-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(0deg, rgba(10,22,40,0.9) 0%, rgba(10,22,40,0.3) 50%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 28px;
+}
+.masonry-item:hover .masonry-overlay { opacity: 1; }
+.masonry-overlay h3 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--warm-white);
+  margin-bottom: 6px;
+}
+.masonry-overlay p {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.masonry-frame {
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(240,192,64,0);
+  border-radius: 2px;
+  transition: border-color 0.4s ease;
+  pointer-events: none;
+}
+.masonry-item:hover .masonry-frame { border-color: rgba(240,192,64,0.5); }
+
+/* ─── ARTIST SPOTLIGHT ───────────────────────────────────────── */
+#artist {
+  background: var(--midnight);
+  overflow: hidden;
+}
+.artist-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 100px;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.artist-portrait-wrap {
+  position: relative;
+  padding: 30px;
+}
+.artist-frame-outer {
+  position: absolute; inset: 0;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  opacity: 0.4;
+}
+.artist-frame-inner {
+  position: absolute; inset: 16px;
+  border: 1px solid rgba(240,192,64,0.3);
+  border-radius: 4px;
+}
+.artist-corner {
+  position: absolute;
+  width: 30px; height: 30px;
+  background: var(--midnight);
+  display: flex; align-items: center; justify-content: center;
+}
+.artist-corner:nth-child(1) { top: -1px; left: -1px; }
+.artist-corner:nth-child(2) { top: -1px; right: -1px; }
+.artist-corner:nth-child(3) { bottom: -1px; left: -1px; }
+.artist-corner:nth-child(4) { bottom: -1px; right: -1px; }
+.artist-corner::before {
+  content: '✦';
+  color: var(--gold);
+  font-size: 0.9rem;
+}
+.artist-portrait-img {
+  width: 100%;
+  border-radius: 4px;
+  filter: sepia(30%) contrast(1.1);
+  box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+}
+.artist-years {
+  position: absolute;
+  bottom: -10px; right: 20px;
+  background: var(--gold);
+  color: var(--midnight);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 8px 20px;
+  border-radius: 2px;
+}
+.artist-info { }
+.artist-name {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 4vw, 4rem);
+  font-weight: 900;
+  color: var(--warm-white);
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.artist-name em { display: block; font-style: italic; color: var(--gold); font-size: 0.6em; font-weight: 400; }
+.artist-bio {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  color: rgba(245,234,208,0.7);
+  line-height: 1.9;
+  font-style: italic;
+  margin-bottom: 40px;
+  border-left: 2px solid var(--gold);
+  padding-left: 24px;
+}
+.timeline {
+  list-style: none;
+  position: relative;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 10px; top: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, var(--gold), rgba(240,192,64,0.1));
+}
+.timeline li {
+  position: relative;
+  padding: 0 0 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: 6px; top: 6px;
+  width: 9px; height: 9px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--midnight);
+}
+.timeline-year {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.timeline-event {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: rgba(245,234,208,0.75);
+}
+
+/* ─── VIRTUAL EXHIBITION ──────────────────────────────────────── */
+#exhibition {
+  padding: 120px 0;
+  background: linear-gradient(180deg, var(--deep-navy), #0e1e3c);
+  overflow: hidden;
+}
+.exhibition-header {
+  padding: 0 60px;
+  margin-bottom: 60px;
+}
+.horizontal-scroll-wrap {
+  overflow: hidden;
+  position: relative;
+}
+.horizontal-track {
+  display: flex;
+  gap: 40px;
+  padding: 40px 60px;
+  cursor: grab;
+  user-select: none;
+}
+.horizontal-track:active { cursor: grabbing; }
+.exhibition-card {
+  flex-shrink: 0;
+  width: 340px;
+  position: relative;
+  transition: transform 0.4s ease;
+}
+.exhibition-card:hover { transform: translateY(-12px); }
+.exhibition-frame {
+  background: linear-gradient(145deg, #8b6914, #c8a228, #6b4f0e);
+  padding: 20px;
+  border-radius: 4px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+  position: relative;
+}
+.exhibition-frame::before {
+  content: '';
+  position: absolute; inset: 6px;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.exhibition-img {
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  display: block;
+  border-radius: 2px;
+  filter: brightness(0.9) saturate(1.2);
+  transition: filter 0.4s ease, box-shadow 0.4s ease;
+}
+.exhibition-card:hover .exhibition-img {
+  filter: brightness(1.1) saturate(1.4);
+  box-shadow: 0 0 30px rgba(240,192,64,0.2) inset;
+}
+.exhibition-light {
+  position: absolute;
+  top: -80px; left: 50%;
+  transform: translateX(-50%);
+  width: 4px; height: 80px;
+  background: linear-gradient(180deg, transparent, rgba(240,192,64,0.6));
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.exhibition-card:hover .exhibition-light { opacity: 1; }
+.exhibition-meta {
+  padding-top: 20px;
+  text-align: center;
+}
+.exhibition-meta h4 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--warm-white);
+  margin-bottom: 4px;
+}
+.exhibition-meta p {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  color: rgba(240,192,64,0.7);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* ─── STATS BAND ─────────────────────────────────────────────── */
+#stats {
+  padding: 80px 60px;
+  background: rgba(240,192,64,0.05);
+  border-top: 1px solid rgba(240,192,64,0.1);
+  border-bottom: 1px solid rgba(240,192,64,0.1);
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 40px;
+  max-width: 1000px;
+  margin: 0 auto;
+  text-align: center;
+}
+.stat-num {
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.stat-label {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(245,234,208,0.5);
+}
+
+/* ─── TESTIMONIALS ───────────────────────────────────────────── */
+#testimonials {
+  background: var(--midnight);
+  position: relative;
+  overflow: hidden;
+}
+#testimonials::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='t'%3E%3CfeTurbulence baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.testimonials-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  max-width: 1100px;
+  margin: 60px auto 0;
+}
+.testimonial-card {
+  background: rgba(245,234,208,0.04);
+  border: 1px solid rgba(245,234,208,0.1);
+  border-radius: 4px;
+  padding: 40px;
+  position: relative;
+  transition: transform 0.4s ease, background 0.4s ease;
+}
+.testimonial-card:hover {
+  transform: translateY(-6px);
+  background: rgba(245,234,208,0.07);
+}
+.testimonial-card::before {
+  content: '"';
+  position: absolute;
+  top: 20px; left: 30px;
+  font-family: var(--font-display);
+  font-size: 6rem;
+  color: rgba(240,192,64,0.15);
+  line-height: 1;
+}
+.testimonial-text {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-style: italic;
+  color: rgba(245,234,208,0.75);
+  line-height: 1.9;
+  margin-bottom: 28px;
+  position: relative;
+  z-index: 1;
+}
+.testimonial-author {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.testimonial-avatar {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--teal), var(--gold));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--midnight);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.testimonial-name {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--warm-white);
+}
+.testimonial-role {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.stars {
+  color: var(--gold);
+  font-size: 0.8rem;
+  letter-spacing: 3px;
+  margin-bottom: 16px;
+}
+
+/* ─── FOOTER ─────────────────────────────────────────────────── */
+footer {
+  background: var(--deep-navy);
+  padding: 80px 60px 40px;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(240,192,64,0.1);
+}
+.footer-stars {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 200px;
+  pointer-events: none;
+  overflow: hidden;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.5fr;
+  gap: 60px;
+  margin-bottom: 60px;
+  position: relative;
+  z-index: 1;
+}
+.footer-brand p {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: rgba(245,234,208,0.5);
+  font-style: italic;
+  line-height: 1.8;
+  margin-top: 16px;
+  max-width: 280px;
+}
+.footer-social {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+}
+.social-btn {
+  width: 40px; height: 40px;
+  border: 1px solid rgba(240,192,64,0.3);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  font-size: 0.9rem;
+  cursor: none;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+.social-btn:hover {
+  background: var(--gold);
+  color: var(--midnight);
+  box-shadow: 0 0 20px rgba(240,192,64,0.4);
+}
+.footer-col h5 {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 24px;
+}
+.footer-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.footer-col ul a {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: rgba(245,234,208,0.5);
+  text-decoration: none;
+  font-style: italic;
+  transition: color 0.3s ease;
+}
+.footer-col ul a:hover { color: var(--gold); }
+.newsletter-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.newsletter-form input {
+  background: rgba(245,234,208,0.06);
+  border: 1px solid rgba(240,192,64,0.2);
+  border-radius: 2px;
+  padding: 12px 18px;
+  color: var(--cream);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  outline: none;
+  cursor: none;
+  transition: border-color 0.3s ease;
+}
+.newsletter-form input::placeholder { color: rgba(245,234,208,0.35); font-style: italic; }
+.newsletter-form input:focus { border-color: var(--gold); }
+.newsletter-form button {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--midnight);
+  background: var(--gold);
+  border: none;
+  padding: 12px 24px;
+  border-radius: 2px;
+  cursor: none;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+.newsletter-form button:hover {
+  background: var(--sunflower);
+  box-shadow: 0 0 20px rgba(240,192,64,0.4);
+}
+.footer-bottom {
+  border-top: 1px solid rgba(240,192,64,0.1);
+  padding-top: 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative; z-index: 1;
+}
+.footer-bottom p {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  color: rgba(245,234,208,0.3);
+  letter-spacing: 0.1em;
+}
+
+/* ─── PAINT PARTICLES ────────────────────────────────────────── */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: float-particle linear infinite;
+  opacity: 0;
+}
+@keyframes float-particle {
+  0% { opacity: 0; transform: translateY(0) rotate(0deg); }
+  10% { opacity: 0.7; }
+  90% { opacity: 0.3; }
+  100% { opacity: 0; transform: translateY(-120px) rotate(360deg); }
+}
+
+/* ─── RESPONSIVE ─────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  nav { padding: 16px 30px; }
+  nav.solid { padding: 12px 30px; }
+  .nav-links { gap: 24px; }
+  section { padding: 80px 30px; }
+  .masonry { columns: 2; }
+  .artist-grid { grid-template-columns: 1fr; gap: 60px; }
+  .testimonials-grid { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 40px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .nav-links { display: none; }
+  .masonry { columns: 1; }
+  .footer-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .gallery-header { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"><div id="cursor-brush"></div></div>
+<div id="cursor-dot"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-canvas">
+    <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="skyGrad" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#1a3a7a"/>
+          <stop offset="100%" stop-color="#0a1628"/>
+        </radialGradient>
+      </defs>
+      <rect width="300" height="220" fill="url(#skyGrad)"/>
+      <!-- Swirling stars -->
+      <g fill="none" stroke="#f0c040" stroke-width="1.5" opacity="0.8">
+        <path d="M80,40 Q100,20 120,40 Q140,60 160,40 Q180,20 200,40 Q220,60 240,40"/>
+        <path d="M40,70 Q70,45 100,70 Q130,95 160,70 Q190,45 220,70"/>
+        <path d="M20,100 Q60,75 100,100 Q140,125 180,100 Q220,75 260,100"/>
+        <path d="M30,130 Q80,105 130,130 Q180,155 230,130 Q255,117 280,130"/>
+      </g>
+      <!-- Moon glow -->
+      <circle cx="240" cy="55" r="28" fill="#f0c040" opacity="0.25"/>
+      <circle cx="240" cy="55" r="20" fill="#f5c518" opacity="0.6"/>
+      <circle cx="240" cy="55" r="14" fill="#fff8e0" opacity="0.9"/>
+      <!-- Cypress-like shape -->
+      <path d="M30,200 Q35,140 40,100 Q45,60 50,80 Q55,100 52,140 Q58,120 65,140 Q68,160 55,200Z" fill="#1a4020" opacity="0.8"/>
+      <!-- Hills -->
+      <ellipse cx="150" cy="230" rx="200" ry="50" fill="#2a3a18" opacity="0.6"/>
+    </svg>
+    <div class="loader-reveal"></div>
+  </div>
+  <div class="loader-text">Preparing the Canvas</div>
+  <div class="loader-progress"><div class="loader-bar"></div></div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">
+    <div class="logo-mark">VG</div>
+    Van Gogh Gallery
+  </a>
+  <ul class="nav-links">
+    <li><a href="#hero">Home</a></li>
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#artist">Artists</a></li>
+    <li><a href="#exhibition">Exhibitions</a></li>
+    <li><a href="#testimonials">About</a></li>
+    <li><a href="#footer" class="nav-cta">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-canvas" id="heroCanvas"></div>
+  <div class="hero-grain"></div>
+  <div class="hero-vignette"></div>
+  <div class="hero-content">
+    <div class="hero-label">Est. 1888 · Arles, France · Premium Collection</div>
+    <h1 class="hero-title">Where Art <em>Breathes</em><br>Beyond the Canvas</h1>
+    <p class="hero-sub">Discover the timeless masterpieces of Van Gogh — an immersive journey through swirling skies, golden fields, and the luminous soul of Post-Impressionism.</p>
+    <a href="#gallery" class="hero-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      Explore Gallery
+    </a>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="stats-grid">
+    <div class="fade-in">
+      <div class="stat-num" data-target="900">0</div>
+      <div class="stat-label">Artworks Collected</div>
+    </div>
+    <div class="fade-in fade-in-delay-1">
+      <div class="stat-num" data-target="37">0</div>
+      <div class="stat-label">Years of Legacy</div>
+    </div>
+    <div class="fade-in fade-in-delay-2">
+      <div class="stat-num" data-target="48">0</div>
+      <div class="stat-label">Global Exhibitions</div>
+    </div>
+    <div class="fade-in fade-in-delay-3">
+      <div class="stat-num" data-target="2">0</div>
+      <div class="stat-label">Million Annual Visitors</div>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery">
+  <div class="gallery-header fade-in">
+    <div>
+      <div class="section-label">Curated Collection</div>
+      <h2 class="section-title">The <em>Masterpiece</em> Gallery</h2>
+    </div>
+    <div class="gallery-filters">
+      <button class="filter-btn active" onclick="filterGallery(this,'all')">All Works</button>
+      <button class="filter-btn" onclick="filterGallery(this,'post')">Post-Impressionism</button>
+      <button class="filter-btn" onclick="filterGallery(this,'modern')">Modern Art</button>
+      <button class="filter-btn" onclick="filterGallery(this,'contemporary')">Contemporary</button>
+      <button class="filter-btn" onclick="filterGallery(this,'featured')">Featured</button>
+    </div>
+  </div>
+  <div class="masonry" id="galleryMasonry">
+    <!-- Gallery items injected by JS -->
+  </div>
+</section>
+
+<!-- ARTIST SPOTLIGHT -->
+<section id="artist">
+  <div class="artist-grid">
+    <div class="artist-portrait-wrap fade-in">
+      <div class="artist-frame-outer">
+        <div class="artist-corner"></div><div class="artist-corner"></div>
+        <div class="artist-corner"></div><div class="artist-corner"></div>
+      </div>
+      <div class="artist-frame-inner"></div>
+      <svg class="artist-portrait-img" viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bgP" cx="50%" cy="40%" r="70%">
+            <stop offset="0%" stop-color="#1a3060"/>
+            <stop offset="100%" stop-color="#0a1628"/>
+          </radialGradient>
+          <filter id="brush">
+            <feTurbulence baseFrequency="0.04" numOctaves="3" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+        </defs>
+        <rect width="320" height="400" fill="url(#bgP)"/>
+        <!-- Brushstroke BG -->
+        <g opacity="0.3" filter="url(#brush)">
+          <path d="M0,100 Q80,80 160,100 Q240,120 320,100" stroke="#2a5090" stroke-width="40" fill="none"/>
+          <path d="M0,180 Q100,160 200,190 Q280,210 320,180" stroke="#1a3a70" stroke-width="50" fill="none"/>
+          <path d="M0,260 Q120,240 200,270 Q270,290 320,260" stroke="#3a6090" stroke-width="35" fill="none"/>
+        </g>
+        <!-- Portrait silhouette -->
+        <ellipse cx="160" cy="150" rx="75" ry="90" fill="#d4a870" opacity="0.9"/>
+        <ellipse cx="160" cy="120" rx="55" ry="65" fill="#c89050"/>
+        <!-- Hair / hat -->
+        <path d="M105,80 Q160,40 215,80 Q220,120 215,110 Q180,60 160,65 Q140,60 105,110Z" fill="#8b4513"/>
+        <!-- Face features suggested -->
+        <ellipse cx="140" cy="130" rx="8" ry="10" fill="#1a0a00" opacity="0.7"/>
+        <ellipse cx="180" cy="130" rx="8" ry="10" fill="#1a0a00" opacity="0.7"/>
+        <path d="M145,155 Q160,165 175,155" stroke="#a06040" stroke-width="2" fill="none"/>
+        <!-- Beard -->
+        <path d="M120,165 Q160,200 200,165 Q195,210 160,220 Q125,210Z" fill="#c0702a" opacity="0.8"/>
+        <!-- Jacket -->
+        <path d="M80,240 Q100,220 130,230 L160,240 L190,230 Q220,220 240,240 L260,380 L60,380Z" fill="#2a4a6a"/>
+        <path d="M130,230 L160,240 L190,230 L180,380 L140,380Z" fill="#f5ead0" opacity="0.9"/>
+        <!-- Stars in background -->
+        <circle cx="40" cy="50" r="3" fill="#f0c040" opacity="0.9"/>
+        <circle cx="280" cy="40" r="2" fill="#f0c040" opacity="0.7"/>
+        <circle cx="60" cy="200" r="2" fill="#f0c040" opacity="0.5"/>
+        <circle cx="290" cy="180" r="3" fill="#f0c040" opacity="0.6"/>
+        <text x="160" y="370" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#f0c040" opacity="0.6" font-style="italic">Self-Portrait, 1889</text>
+      </svg>
+      <div class="artist-years">1853 – 1890</div>
+    </div>
+    <div class="artist-info fade-in fade-in-delay-2">
+      <div class="section-label">Artist Spotlight</div>
+      <h2 class="artist-name">Vincent<br><em>van Gogh</em></h2>
+      <p class="artist-bio">A tormented genius whose vivid brushwork and emotional intensity forged a new language in art. In just a decade of painting, Van Gogh created over 2,100 works — a luminous testament to passion, madness, and transcendent beauty.</p>
+      <ul class="timeline">
+        <li>
+          <span class="timeline-year">1880</span>
+          <span class="timeline-event">Begins his artistic journey in Brussels, self-taught and fervent</span>
+        </li>
+        <li>
+          <span class="timeline-year">1885</span>
+          <span class="timeline-event">Paints The Potato Eaters — dark, earthy, deeply human</span>
+        </li>
+        <li>
+          <span class="timeline-year">1887</span>
+          <span class="timeline-event">Paris: meets Toulouse-Lautrec, Gauguin; palette transforms radically</span>
+        </li>
+        <li>
+          <span class="timeline-year">1888</span>
+          <span class="timeline-event">Arles period: Sunflowers, The Yellow House, Bedroom in Arles</span>
+        </li>
+        <li>
+          <span class="timeline-year">1889</span>
+          <span class="timeline-event">Saint-Rémy asylum; The Starry Night is born from his window</span>
+        </li>
+        <li>
+          <span class="timeline-year">1890</span>
+          <span class="timeline-event">Auvers-sur-Oise; creates 70 paintings in 70 days</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- VIRTUAL EXHIBITION -->
+<section id="exhibition">
+  <div class="exhibition-header">
+    <div class="section-label fade-in">Virtual Exhibition</div>
+    <h2 class="section-title fade-in fade-in-delay-1">Museum <em>Hall</em></h2>
+    <p class="section-sub fade-in fade-in-delay-2">Drag to explore framed masterpieces as if strolling through a candlelit gallery.</p>
+  </div>
+  <div class="horizontal-scroll-wrap">
+    <div class="horizontal-track" id="exhibTrack">
+      <!-- Exhibition cards injected by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="section-label fade-in">Visitor Reflections</div>
+    <h2 class="section-title fade-in fade-in-delay-1">Words From Our <em>Guests</em></h2>
+    <div class="testimonials-grid">
+      <div class="testimonial-card fade-in fade-in-delay-2">
+        <div class="stars">★★★★★</div>
+        <p class="testimonial-text">Standing before The Starry Night felt like being suspended in the cosmos itself. The gallery has a spiritual quality — as if Van Gogh's soul is still breathing through every stroke.</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">M</div>
+          <div>
+            <div class="testimonial-name">Marie Dupont</div>
+            <div class="testimonial-role">Art Historian, Paris</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial-card fade-in fade-in-delay-3">
+        <div class="stars">★★★★★</div>
+        <p class="testimonial-text">The virtual exhibition transported me to a world I've only ever dreamed of. I wept at the Sunflowers — their golden glow fills the room like actual sunlight.</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">K</div>
+          <div>
+            <div class="testimonial-name">Kenji Nakamura</div>
+            <div class="testimonial-role">Collector, Tokyo</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial-card fade-in fade-in-delay-4">
+        <div class="stars">★★★★★</div>
+        <p class="testimonial-text">A flawless marriage of fine art and digital mastery. Every detail — from the brushstroke walls to the candlelit frames — honours Van Gogh's turbulent genius.</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">A</div>
+          <div>
+            <div class="testimonial-name">Amara Osei</div>
+            <div class="testimonial-role">Museum Director, London</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer id="footer">
+  <canvas id="starsCanvas" class="footer-stars" width="1400" height="200"></canvas>
+  <div class="footer-grid">
+    <div class="footer-brand fade-in">
+      <div class="nav-logo" style="font-size:1.3rem;">
+        <div class="logo-mark">VG</div>
+        Van Gogh Gallery
+      </div>
+      <p>A sanctuary for those who believe art is not merely seen, but felt in the marrow of the soul.</p>
+      <div class="footer-social">
+        <a href="#" class="social-btn">✦</a>
+        <a href="#" class="social-btn">◈</a>
+        <a href="#" class="social-btn">⬡</a>
+        <a href="#" class="social-btn">❋</a>
+      </div>
+    </div>
+    <div class="footer-col fade-in fade-in-delay-1">
+      <h5>Navigate</h5>
+      <ul>
+        <li><a href="#">Gallery</a></li>
+        <li><a href="#">Exhibitions</a></li>
+        <li><a href="#">Artists</a></li>
+        <li><a href="#">Collections</a></li>
+        <li><a href="#">Archive</a></li>
+      </ul>
+    </div>
+    <div class="footer-col fade-in fade-in-delay-2">
+      <h5>Visit</h5>
+      <ul>
+        <li><a href="#">Plan Your Visit</a></li>
+        <li><a href="#">Virtual Tour</a></li>
+        <li><a href="#">Education</a></li>
+        <li><a href="#">Press Room</a></li>
+        <li><a href="#">Membership</a></li>
+      </ul>
+    </div>
+    <div class="footer-col fade-in fade-in-delay-3">
+      <h5>Stay Connected</h5>
+      <p style="font-family:var(--font-body);font-size:0.95rem;color:rgba(245,234,208,0.5);font-style:italic;margin-bottom:16px;">Receive curated dispatches from the world of art.</p>
+      <div class="newsletter-form">
+        <input type="email" placeholder="Your email address…">
+        <button>Subscribe to the Gallery</button>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 Van Gogh Gallery. All rights reserved.</p>
+    <p>Privacy Policy · Terms of Use · Accessibility</p>
+  </div>
+</footer>
+
+<script>
+// ─── CURSOR ──────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const dot = document.getElementById('cursor-dot');
+let cx = 0, cy = 0, dx = 0, dy = 0;
+document.addEventListener('mousemove', e => {
+  dx = e.clientX; dy = e.clientY;
+  dot.style.left = dx + 'px';
+  dot.style.top = dy + 'px';
+});
+(function animCursor() {
+  cx += (dx - cx) * 0.12;
+  cy += (dy - cy) * 0.12;
+  cursor.style.left = cx + 'px';
+  cursor.style.top = cy + 'px';
+  requestAnimationFrame(animCursor);
+})();
+
+// ─── LOADER ───────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 3800);
+});
+
+// ─── NAVBAR ───────────────────────────────────────────────────
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('solid', window.scrollY > 50);
+});
+
+// ─── HERO CANVAS (Van Gogh Swirls) ───────────────────────────
+(function heroAnimation() {
+  const wrap = document.getElementById('heroCanvas');
+  const canvas = document.createElement('canvas');
+  wrap.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  function resize() {
+    W = canvas.width = wrap.offsetWidth;
+    H = canvas.height = wrap.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Particles (paint flecks)
+  const particles = Array.from({length: 80}, () => ({
+    x: Math.random() * 2000,
+    y: Math.random() * 1200,
+    r: Math.random() * 3 + 0.5,
+    a: Math.random() * Math.PI * 2,
+    speed: Math.random() * 0.3 + 0.05,
+    color: ['#f0c040','#e8a820','#f5c518','#fff8e0','#3d9aaa','#d4820a'][Math.floor(Math.random()*6)],
+    opacity: Math.random() * 0.8 + 0.2
+  }));
+
+  // Swirl flow field
+  function flowAngle(x, y, t) {
+    return Math.sin(x * 0.006 + t * 0.3) * Math.cos(y * 0.005 + t * 0.2) * Math.PI * 2
+         + Math.sin(y * 0.007 - t * 0.15) * 1.5
+         + Math.cos((x + y) * 0.003 + t * 0.1) * 2;
+  }
+
+  let t = 0;
+  // Off-screen buffer for trails
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d');
+
+  function draw() {
+    offCanvas.width = W; offCanvas.height = H;
+
+    // Background sky gradient
+    const grad = offCtx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#0a1628');
+    grad.addColorStop(0.3, '#0d1b3e');
+    grad.addColorStop(0.6, '#1a2d5a');
+    grad.addColorStop(1, '#0a2040');
+    offCtx.fillStyle = grad;
+    offCtx.fillRect(0, 0, W, H);
+
+    // Draw swirl strokes
+    const strokes = 30;
+    for (let i = 0; i < strokes; i++) {
+      const startX = (i / strokes) * W * 1.4 - W * 0.2;
+      const startY = ((i % 7) / 7) * H * 1.2;
+      offCtx.beginPath();
+      let px = startX, py = startY;
+      offCtx.moveTo(px, py);
+      const hue = i % 3 === 0 ? '#1a3a7a' : i % 3 === 1 ? '#2a5090' : '#3a6aaa';
+      const alpha = 0.25 + Math.sin(t * 0.5 + i) * 0.1;
+      offCtx.strokeStyle = hue.replace(')', `,${alpha})`).replace('rgb', 'rgba').replace('#', '');
+      // use direct color
+      offCtx.strokeStyle = `rgba(${i % 2 === 0 ? '30,60,130' : '20,80,160'},${alpha})`;
+      offCtx.lineWidth = 18 + Math.sin(i * 0.7) * 8;
+      offCtx.lineCap = 'round';
+      for (let j = 0; j < 80; j++) {
+        const angle = flowAngle(px, py, t + i * 0.1);
+        px += Math.cos(angle) * 8;
+        py += Math.sin(angle) * 5;
+        offCtx.lineTo(px, py);
+      }
+      offCtx.stroke();
+    }
+
+    // Golden swirl highlights
+    for (let i = 0; i < 12; i++) {
+      const startX = (i / 12) * W * 1.2 - W * 0.1;
+      const startY = H * 0.2 + Math.sin(t * 0.4 + i * 1.1) * H * 0.3;
+      offCtx.beginPath();
+      let px = startX, py = startY;
+      offCtx.moveTo(px, py);
+      offCtx.strokeStyle = `rgba(240,192,64,${0.08 + Math.sin(t + i) * 0.04})`;
+      offCtx.lineWidth = 8 + Math.sin(i) * 4;
+      for (let j = 0; j < 60; j++) {
+        const angle = flowAngle(px, py, t * 0.7 + i * 0.2);
+        px += Math.cos(angle) * 6;
+        py += Math.sin(angle) * 6;
+        offCtx.lineTo(px, py);
+      }
+      offCtx.stroke();
+    }
+
+    // Stars
+    const starPositions = [
+      {x:0.15,y:0.1,r:6},{x:0.3,y:0.08,r:4},{x:0.55,y:0.06,r:8},{x:0.75,y:0.12,r:5},
+      {x:0.85,y:0.07,r:7},{x:0.92,y:0.18,r:4},{x:0.08,y:0.25,r:3},{x:0.45,y:0.15,r:5},
+      {x:0.65,y:0.2,r:4},{x:0.2,y:0.35,r:3}
+    ];
+    starPositions.forEach((s, i) => {
+      const glow = Math.sin(t * 1.5 + i * 0.8) * 0.4 + 0.6;
+      const x = s.x * W, y = s.y * H;
+      const starGrad = offCtx.createRadialGradient(x,y,0,x,y,s.r*4);
+      starGrad.addColorStop(0, `rgba(255,248,220,${glow})`);
+      starGrad.addColorStop(0.4, `rgba(240,192,64,${glow*0.6})`);
+      starGrad.addColorStop(1, 'transparent');
+      offCtx.fillStyle = starGrad;
+      offCtx.beginPath();
+      offCtx.arc(x, y, s.r * 4, 0, Math.PI * 2);
+      offCtx.fill();
+    });
+
+    // Particles
+    particles.forEach(p => {
+      const angle = flowAngle(p.x, p.y, t);
+      p.x += Math.cos(angle) * p.speed * 1.5;
+      p.y += Math.sin(angle) * p.speed;
+      if (p.x < -10) p.x = W + 10;
+      if (p.x > W + 10) p.x = -10;
+      if (p.y < -10) p.y = H + 10;
+      if (p.y > H + 10) p.y = -10;
+      offCtx.beginPath();
+      offCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      offCtx.fillStyle = p.color;
+      offCtx.globalAlpha = p.opacity * (0.5 + Math.sin(t * 2 + p.a) * 0.3);
+      offCtx.fill();
+      offCtx.globalAlpha = 1;
+    });
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(offCanvas, 0, 0);
+    t += 0.008;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ─── GALLERY DATA ──────────────────────────────────────────────
+const galleryData = [
+  { title: 'The Starry Night', year: '1889', cat: 'featured', height: 280,
+    colors: ['#0d1b3e','#1a3a7a','#f0c040','#2a5090','#f5c518'], desc: 'Post-Impressionism' },
+  { title: 'Sunflowers', year: '1888', cat: 'post', height: 340,
+    colors: ['#e8a820','#f5c518','#d4820a','#c8a84b','#8b6914'], desc: 'Post-Impressionism' },
+  { title: 'Wheatfield with Crows', year: '1890', cat: 'featured', height: 200,
+    colors: ['#1a3a7a','#2a5090','#c8a84b','#e8a820','#0a1628'], desc: 'Featured Masterpiece' },
+  { title: 'The Bedroom', year: '1888', cat: 'modern', height: 300,
+    colors: ['#3a6aaa','#2a8a6a','#e8c070','#d48030','#f5ead0'], desc: 'Modern Art' },
+  { title: 'Irises', year: '1889', cat: 'contemporary', height: 260,
+    colors: ['#2a4a8a','#4a6aaa','#6a8a2a','#8ab040','#f0e080'], desc: 'Contemporary' },
+  { title: 'Café Terrace at Night', year: '1888', cat: 'post', height: 380,
+    colors: ['#0a0a20','#1a1a40','#f0c040','#e8a820','#d4601a'], desc: 'Post-Impressionism' },
+  { title: 'Almond Blossom', year: '1890', cat: 'featured', height: 250,
+    colors: ['#1a4a7a','#2a6aaa','#f5ead0','#d4a870','#8ab040'], desc: 'Featured Masterpiece' },
+  { title: 'The Potato Eaters', year: '1885', cat: 'modern', height: 220,
+    colors: ['#3a2a1a','#5a4a2a','#8a7050','#c0a870','#d4c090'], desc: 'Modern Art' },
+  { title: 'Portrait with Bandaged Ear', year: '1889', cat: 'contemporary', height: 310,
+    colors: ['#1a3060','#2a4a8a','#c87040','#d4a870','#e8d0a0'], desc: 'Contemporary' },
+];
+
+function makeGalleryItem(d) {
+  const div = document.createElement('div');
+  div.className = 'masonry-item fade-in';
+  div.dataset.cat = d.cat;
+  const svg = `<svg viewBox="0 0 400 ${d.height}" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block">
+    <defs>
+      <filter id="b${d.title.replace(/\s/g,'')}">
+        <feTurbulence baseFrequency="0.04" numOctaves="4" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+    <rect width="400" height="${d.height}" fill="${d.colors[0]}"/>
+    ${d.colors.slice(1).map((c,i) => `
+    <ellipse cx="${80+i*80}" cy="${d.height*0.4+Math.sin(i)*d.height*0.2}" rx="${120+i*20}" ry="${d.height*0.4}" fill="${c}" opacity="${0.5-i*0.08}" filter="url(#b${d.title.replace(/\s/g,'')})"/>
+    `).join('')}
+    <g opacity="0.4" filter="url(#b${d.title.replace(/\s/g,'')})">
+      ${Array.from({length:8},(_,i)=>`<path d="M${i*50},${d.height*0.3} Q${i*50+100},${d.height*0.1} ${i*50+200},${d.height*0.3} Q${i*50+150},${d.height*0.5} ${i*50+50},${d.height*0.4}Z" fill="${d.colors[i%d.colors.length]}" opacity="0.3"/>`).join('')}
+    </g>
+  </svg>`;
+  div.innerHTML = `
+    ${svg}
+    <div class="masonry-overlay">
+      <h3>${d.title}</h3>
+      <p>${d.desc} · ${d.year}</p>
+    </div>
+    <div class="masonry-frame"></div>`;
+  return div;
+}
+
+const masonry = document.getElementById('galleryMasonry');
+galleryData.forEach((d,i) => {
+  const item = makeGalleryItem(d);
+  item.classList.add(`fade-in-delay-${(i%6)+1}`);
+  masonry.appendChild(item);
+});
+
+function filterGallery(btn, cat) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.masonry-item').forEach(item => {
+    item.style.display = (cat === 'all' || item.dataset.cat === cat) ? '' : 'none';
+  });
+}
+
+// Tilt on mouse move
+document.querySelectorAll('.masonry-item').forEach(item => {
+  item.addEventListener('mousemove', e => {
+    const rect = item.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    item.style.transform = `perspective(600px) rotateY(${x*10}deg) rotateX(${-y*8}deg) scale(1.02)`;
+  });
+  item.addEventListener('mouseleave', () => {
+    item.style.transform = '';
+  });
+});
+
+// ─── EXHIBITION ───────────────────────────────────────────────
+const exhibData = [
+  { title: 'The Starry Night', year: '1889, Oil on canvas', colors: ['#0d1b3e','#1a3a7a','#f0c040'] },
+  { title: 'Sunflowers', year: '1888, Oil on canvas', colors: ['#e8a820','#f5c518','#8b6914'] },
+  { title: 'Irises', year: '1889, Oil on canvas', colors: ['#2a4a8a','#4a8a2a','#f0e080'] },
+  { title: 'The Bedroom', year: '1888, Oil on canvas', colors: ['#3a6aaa','#e8c070','#d48030'] },
+  { title: 'Café at Night', year: '1888, Oil on canvas', colors: ['#0a0a20','#f0c040','#d4601a'] },
+  { title: 'Almond Blossom', year: '1890, Oil on canvas', colors: ['#1a4a7a','#f5ead0','#8ab040'] },
+  { title: 'Wheatfield', year: '1890, Oil on canvas', colors: ['#c8a84b','#e8a820','#2a5090'] },
+];
+const track = document.getElementById('exhibTrack');
+exhibData.forEach(d => {
+  const card = document.createElement('div');
+  card.className = 'exhibition-card';
+  card.innerHTML = `
+    <div class="exhibition-light"></div>
+    <div class="exhibition-frame">
+      <svg class="exhibition-img" viewBox="0 0 260 340" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="ef${d.title.replace(/\s/g,'')}">
+            <feTurbulence baseFrequency="0.05" numOctaves="3" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+          </filter>
+        </defs>
+        <rect width="260" height="340" fill="${d.colors[0]}"/>
+        <ellipse cx="130" cy="120" rx="150" ry="100" fill="${d.colors[1]}" opacity="0.6" filter="url(#ef${d.title.replace(/\s/g,'')})"/>
+        <ellipse cx="80" cy="240" rx="100" ry="80" fill="${d.colors[2]}" opacity="0.5" filter="url(#ef${d.title.replace(/\s/g,'')})"/>
+        <ellipse cx="200" cy="280" rx="120" ry="70" fill="${d.colors[1]}" opacity="0.4" filter="url(#ef${d.title.replace(/\s/g,'')})"/>
+        ${Array.from({length:6},(_,i)=>`
+        <path d="M${i*40},${100+i*20} Q${i*40+80},${60+i*15} ${i*40+160},${100+i*20} Q${i*40+120},${140+i*20} ${i*40+40},${130+i*20}Z" 
+              fill="${d.colors[i%2]}" opacity="0.2" filter="url(#ef${d.title.replace(/\s/g,'')})" />`).join('')}
+      </svg>
+    </div>
+    <div class="exhibition-meta">
+      <h4>${d.title}</h4>
+      <p>${d.year}</p>
+    </div>`;
+  track.appendChild(card);
+});
+
+// Drag to scroll
+let isDragging = false, startX, scrollLeft;
+track.addEventListener('mousedown', e => {
+  isDragging = true;
+  track.style.cursor = 'grabbing';
+  startX = e.pageX - track.offsetLeft;
+  scrollLeft = track.parentElement.scrollLeft;
+});
+document.addEventListener('mouseup', () => { isDragging = false; track.style.cursor = 'grab'; });
+track.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const x = e.pageX - track.offsetLeft;
+  const walk = (x - startX) * 2;
+  track.parentElement.scrollLeft = scrollLeft - walk;
+});
+
+// ─── FOOTER STARS ─────────────────────────────────────────────
+(function drawFooterStars() {
+  const c = document.getElementById('starsCanvas');
+  const ctx = c.getContext('2d');
+  const stars = Array.from({length: 120}, () => ({
+    x: Math.random() * 1400,
+    y: Math.random() * 200,
+    r: Math.random() * 2 + 0.3,
+    twinkle: Math.random() * Math.PI * 2
+  }));
+  function render() {
+    ctx.clearRect(0, 0, 1400, 200);
+    const t = performance.now() * 0.001;
+    stars.forEach(s => {
+      const opacity = (Math.sin(t * 0.8 + s.twinkle) + 1) * 0.35 + 0.1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(240,192,64,${opacity})`;
+      ctx.fill();
+    });
+    // Constellation lines
+    ctx.strokeStyle = 'rgba(240,192,64,0.08)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < stars.length - 1; i++) {
+      const a = stars[i], b = stars[i+1];
+      if (Math.hypot(a.x-b.x,a.y-b.y) < 80) {
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+      }
+    }
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+
+// ─── COUNTER ANIMATION ────────────────────────────────────────
+function animateCounter(el) {
+  const target = +el.dataset.target;
+  const duration = 2000;
+  const start = performance.now();
+  function step(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.floor(ease * target) + (target >= 100 ? '+' : '');
+    if (progress < 1) requestAnimationFrame(step);
+    else el.textContent = target + (target >= 100 ? '+' : '') + (target === 2 ? 'M' : '');
+  }
+  requestAnimationFrame(step);
+}
+
+// ─── INTERSECTION OBSERVER ────────────────────────────────────
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      // Counter animation
+      const counter = entry.target.querySelector('[data-target]');
+      if (counter && !counter.dataset.animated) {
+        counter.dataset.animated = true;
+        animateCounter(counter);
+      }
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+// Also observe stats section itself
+document.querySelectorAll('[data-target]').forEach(el => {
+  const wrap = el.closest('.fade-in');
+  if (!wrap) observer.observe(el.parentElement);
+});
+
+// ─── PARALLAX HERO ────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const heroContent = document.querySelector('.hero-content');
+  if (heroContent) {
+    heroContent.style.transform = `translateY(${scrolled * 0.3}px)`;
+    heroContent.style.opacity = 1 - scrolled / 600;
+  }
+});
+
+// ─── SMOOTH FILTER ────────────────────────────────────────────
+window.filterGallery = filterGallery;
+</script>
+</body>
+</html>
